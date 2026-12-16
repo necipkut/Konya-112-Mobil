@@ -9,8 +9,8 @@
   <style>
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #0f172a;
-      color: #f8fafc;
+      background-color: #f1f5f9;
+      color: #0f172a;
     }
     .pulse-dot {
       animation: pulseDot 1.8s infinite;
@@ -31,7 +31,7 @@
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
 
   <!-- Üst Başlık / Kontrol Çubuğu -->
-  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm px-4 py-3">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center shadow-lg shadow-red-600/30 shrink-0">
@@ -40,9 +40,9 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base md:text-lg font-bold tracking-tight text-white leading-tight">Konya İtfaiye 112</h1>
-          <div class="flex items-center gap-2 text-xs text-slate-400">
-            <span id="connBadge" class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+          <h1 class="text-base md:text-lg font-bold tracking-tight text-slate-900 leading-tight">Konya İtfaiye 112</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span id="connBadge" class="inline-flex items-center gap-1.5 text-emerald-600 font-medium">
               <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
               Tampermonkey → Supabase Köprüsü
             </span>
@@ -51,7 +51,7 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <select id="stationSelect" aria-label="İstasyon Seçimi" class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500">
+        <select id="stationSelect" aria-label="İstasyon Seçimi" class="bg-slate-100 border border-slate-300 text-slate-900 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500">
           <option value="seydisehir">Seydişehir İtfaiyesi</option>
           <option value="eregli">Ereğli İtfaiyesi</option>
           <option value="aksehir">Akşehir İtfaiyesi</option>
@@ -59,7 +59,7 @@
           <option value="selcuklu">Selçuklu Merkez</option>
         </select>
 
-        <button id="btnSoundToggle" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+        <button id="btnSoundToggle" type="button" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-medium text-slate-800 transition">
           🔊 Siren: Açık
         </button>
 
@@ -71,11 +71,11 @@
     </div>
 
     <!-- Masaüstü Sekmeler -->
-    <nav class="hidden md:flex max-w-5xl mx-auto mt-3 pt-2 border-t border-slate-800/80 gap-2" aria-label="Ana Menü">
+    <nav class="hidden md:flex max-w-5xl mx-auto mt-3 pt-2 border-t border-slate-200 gap-2" aria-label="Ana Menü">
       <button type="button" data-tab="vakalar" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-red-600 text-white">Aktif Vakalar</button>
-      <button type="button" data-tab="araclar" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">Araç &amp; İstasyon</button>
-      <button type="button" data-tab="hidrant" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">Hidrantlar</button>
-      <button type="button" data-tab="api" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">112 API &amp; Bildirim Logu</button>
+      <button type="button" data-tab="araclar" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">Araç &amp; İstasyon</button>
+      <button type="button" data-tab="hidrant" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">Hidrantlar</button>
+      <button type="button" data-tab="api" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">112 API &amp; Bildirim Logu</button>
     </nav>
   </header>
 
@@ -84,29 +84,29 @@
 
     <!-- Özet KPI Şeridi -->
     <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">Aktif Vaka</div>
-        <div id="kpiActiveCount" class="text-2xl font-bold text-white mt-0.5">0</div>
+      <div class="bg-white border border-slate-200 shadow-sm rounded-xl p-3.5">
+        <div class="text-xs text-slate-500">Aktif Vaka</div>
+        <div id="kpiActiveCount" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">Hazır Araç</div>
-        <div id="kpiReadyTrucks" class="text-2xl font-bold text-emerald-400 mt-0.5">0</div>
+      <div class="bg-white border border-slate-200 shadow-sm rounded-xl p-3.5">
+        <div class="text-xs text-slate-500">Hazır Araç</div>
+        <div id="kpiReadyTrucks" class="text-2xl font-bold text-emerald-600 mt-0.5">0</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">Ortalama Teslim</div>
-        <div class="text-2xl font-bold text-sky-400 mt-0.5">0.4 sn</div>
+      <div class="bg-white border border-slate-200 shadow-sm rounded-xl p-3.5">
+        <div class="text-xs text-slate-500">Ortalama Teslim</div>
+        <div class="text-2xl font-bold text-sky-600 mt-0.5">0.4 sn</div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">ACK / Yedek Durumu</div>
-        <div id="kpiAckStatus" class="text-sm font-semibold text-emerald-400 mt-1.5">Tüm Cihazlar Onaylı</div>
+      <div class="bg-white border border-slate-200 shadow-sm rounded-xl p-3.5">
+        <div class="text-xs text-slate-500">ACK / Yedek Durumu</div>
+        <div id="kpiAckStatus" class="text-sm font-semibold text-emerald-600 mt-1.5">Tüm Cihazlar Onaylı</div>
       </div>
     </section>
 
     <!-- SEKME 1: AKTİF VAKALAR -->
     <section id="tab-vakalar" class="tab-panel space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold text-slate-200" id="activeStationTitle">Seydişehir İtfaiyesi — Vaka Akışı</h2>
-        <span class="text-xs text-slate-400">NG112 Tampermonkey → Supabase Canlı Senkron</span>
+        <h2 class="text-base font-semibold text-slate-800" id="activeStationTitle">Seydişehir İtfaiyesi — Vaka Akışı</h2>
+        <span class="text-xs text-slate-500">NG112 Tampermonkey → Supabase Canlı Senkron</span>
       </div>
       <div id="casesContainer" class="space-y-4"></div>
     </section>
@@ -114,8 +114,8 @@
     <!-- SEKME 2: ARAÇ & İSTASYON -->
     <section id="tab-araclar" class="tab-panel hidden space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold text-slate-200">İstasyon Araç Filosu</h2>
-        <span id="fleetStationBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700"></span>
+        <h2 class="text-base font-semibold text-slate-800">İstasyon Araç Filosu</h2>
+        <span id="fleetStationBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300"></span>
       </div>
       <div id="fleetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
@@ -123,21 +123,21 @@
     <!-- SEKME 3: HİDRANTLAR -->
     <section id="tab-hidrant" class="tab-panel hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 class="text-base font-semibold text-slate-200">Yakın Hidrant Noktaları</h2>
-        <input id="hydrantSearch" type="text" placeholder="Mahalle veya hidrant kodu ara..." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 sm:w-64" />
+        <h2 class="text-base font-semibold text-slate-800">Yakın Hidrant Noktaları</h2>
+        <input id="hydrantSearch" type="text" placeholder="Mahalle veya hidrant kodu ara..." class="bg-white border border-slate-200 shadow-xl rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 sm:w-64" />
       </div>
       <div id="hydrantList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </section>
 
     <!-- SEKME 4: 112 API & BİLDİRİM LOGU -->
     <section id="tab-api" class="tab-panel hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="bg-white border border-slate-200 shadow-sm rounded-xl p-4 space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h2 class="text-base font-semibold text-white">112 API &amp; Kesintisiz Bildirim Mimarisi</h2>
-            <p class="text-xs text-slate-400 mt-0.5">112 İl Komuta API'sinden gelen her vaka anında ilgili ilçeye Push + WebSocket ile iletilir ve cihazlardan ACK beklenir.</p>
+            <h2 class="text-base font-semibold text-slate-900">112 API &amp; Kesintisiz Bildirim Mimarisi</h2>
+            <p class="text-xs text-slate-500 mt-0.5">112 İl Komuta API'sinden gelen her vaka anında ilgili ilçeye Push + WebSocket ile iletilir ve cihazlardan ACK beklenir.</p>
           </div>
-          <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">Webhook + High-Priority FCM</span>
+          <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 font-medium">Webhook + High-Priority FCM</span>
         </div>
         <div id="apiLogList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </div>
@@ -146,35 +146,35 @@
   </main>
 
   <!-- Mobil Alt Navigasyon -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-4 text-xs" aria-label="Mobil Menü">
-    <button type="button" data-tab="vakalar" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-red-400 font-semibold">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-sm grid grid-cols-4 text-xs" aria-label="Mobil Menü">
+    <button type="button" data-tab="vakalar" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-red-600 font-semibold">
       <span>🚨</span><span>Vakalar</span>
     </button>
-    <button type="button" data-tab="araclar" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400">
+    <button type="button" data-tab="araclar" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-500">
       <span>🚒</span><span>Araçlar</span>
     </button>
-    <button type="button" data-tab="hidrant" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400">
+    <button type="button" data-tab="hidrant" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-500">
       <span>💧</span><span>Hidrant</span>
     </button>
-    <button type="button" data-tab="api" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400">
+    <button type="button" data-tab="api" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-500">
       <span>📡</span><span>API Log</span>
     </button>
   </nav>
 
   <!-- TAM EKRAN KRİTİK VAKA UYARI MODALI -->
-  <div id="criticalModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border-2 border-red-500 rounded-2xl p-5 space-y-4 siren-flash">
+  <div id="criticalModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border-2 border-red-600 shadow-2xl rounded-2xl p-5 space-y-4 siren-flash">
       <div class="flex items-center justify-between">
         <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-bold tracking-wide uppercase">KRİTİK 112 ÇAĞRISI</span>
-        <span id="ackCountdownBadge" class="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">ACK: 15 sn</span>
+        <span id="ackCountdownBadge" class="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-700 border border-amber-500/40">ACK: 15 sn</span>
       </div>
       <div>
-        <div id="critCaseNo" class="text-xs font-mono text-slate-400"></div>
-        <h3 id="critTitle" class="text-xl font-extrabold text-white mt-1"></h3>
-        <p id="critAddress" class="text-sm text-slate-200 mt-2 bg-slate-800/80 rounded-lg p-3 border border-slate-700"></p>
-        <p id="critDesc" class="text-xs text-slate-400 mt-2"></p>
+        <div id="critCaseNo" class="text-xs font-mono text-slate-500"></div>
+        <h3 id="critTitle" class="text-xl font-extrabold text-slate-900 mt-1"></h3>
+        <p id="critAddress" class="text-sm text-slate-800 mt-2 bg-slate-50 rounded-lg p-3 border border-slate-200"></p>
+        <p id="critDesc" class="text-xs text-slate-500 mt-2"></p>
       </div>
-      <div class="text-xs text-amber-300/90 bg-amber-950/40 border border-amber-800/50 rounded-lg p-2.5">
+      <div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
         Onay (ACK) verilmezse 15 saniye sonunda yedek SMS ve istasyon sesli arama sistemi otomatik tetiklenir.
       </div>
       <button id="btnAckCritical" type="button" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg shadow-emerald-600/30 transition">
@@ -184,61 +184,61 @@
   </div>
 
   <!-- ARAÇ SEÇİM MODALI -->
-  <div id="truckModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+  <div id="truckModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 shadow-xl rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">🚦 İstasyondan Çıkış — Araç Seçimi</h3>
-        <button id="btnCloseTruckModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+        <h3 class="text-base font-bold text-slate-900">🚦 İstasyondan Çıkış — Araç Seçimi</h3>
+        <button id="btnCloseTruckModal" type="button" class="text-slate-500 hover:text-slate-900 text-lg px-2">✕</button>
       </div>
-      <p id="truckModalCaseInfo" class="text-xs text-slate-400"></p>
+      <p id="truckModalCaseInfo" class="text-xs text-slate-500"></p>
       <div id="truckCheckboxList" class="grid grid-cols-2 gap-2"></div>
       <div class="flex gap-2 pt-2">
-        <button id="btnCancelTruck" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">İptal</button>
+        <button id="btnCancelTruck" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium">İptal</button>
         <button id="btnConfirmTruck" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">✅ Çıkışı Onayla</button>
       </div>
     </div>
   </div>
 
   <!-- MANUEL SAAT DÜZELTME MODALI -->
-  <div id="timeModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+  <div id="timeModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white border border-slate-200 shadow-xl rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">✏️ Manuel Saat Düzenle</h3>
-        <button id="btnCloseTimeModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+        <h3 class="text-base font-bold text-slate-900">✏️ Manuel Saat Düzenle</h3>
+        <button id="btnCloseTimeModal" type="button" class="text-slate-500 hover:text-slate-900 text-lg px-2">✕</button>
       </div>
       <div class="space-y-3">
         <div>
-          <label for="timeFieldSelect" class="block text-xs text-slate-400 mb-1">Aşama</label>
-          <select id="timeFieldSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          <label for="timeFieldSelect" class="block text-xs text-slate-500 mb-1">Aşama</label>
+          <select id="timeFieldSelect" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900">
             <option value="varis">📍 Olay Yerine Varış</option>
             <option value="ayrilis">🏁 Olay Yerinden Ayrılış</option>
             <option value="donus">🏠 İstasyona Dönüş</option>
           </select>
         </div>
         <div>
-          <label for="manualTimeInput" class="block text-xs text-slate-400 mb-1">Saat (SS:DD)</label>
-          <input id="manualTimeInput" type="time" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          <label for="manualTimeInput" class="block text-xs text-slate-500 mb-1">Saat (SS:DD)</label>
+          <input id="manualTimeInput" type="time" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900" />
         </div>
       </div>
       <div class="flex gap-2 pt-1">
-        <button id="btnCancelTime" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">İptal</button>
+        <button id="btnCancelTime" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium">İptal</button>
         <button id="btnConfirmTime" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold">Kaydet</button>
       </div>
     </div>
   </div>
 
   <!-- OLAY YERİ RAPORU MODALI -->
-  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 shadow-xl rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">📸 Olay Yeri Bilgileri &amp; Medya</h3>
-        <button id="btnCloseReportModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+        <h3 class="text-base font-bold text-slate-900">📸 Olay Yeri Bilgileri &amp; Medya</h3>
+        <button id="btnCloseReportModal" type="button" class="text-slate-500 hover:text-slate-900 text-lg px-2">✕</button>
       </div>
-      <p id="reportModalCaseInfo" class="text-xs text-slate-400"></p>
+      <p id="reportModalCaseInfo" class="text-xs text-slate-500"></p>
       <div class="space-y-3">
         <div>
-          <label for="reportType" class="block text-xs text-slate-400 mb-1">Müdahale Özeti</label>
-          <select id="reportType" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          <label for="reportType" class="block text-xs text-slate-500 mb-1">Müdahale Özeti</label>
+          <select id="reportType" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900">
             <option value="Söndürme ve Soğutma Tamamlandı">Söndürme ve Soğutma Tamamlandı</option>
             <option value="Trafik Kazası Kurtarma Yapıldı">Trafik Kazası Kurtarma Yapıldı</option>
             <option value="Asılsız İhbar / Müdahale Gerekmedi">Asılsız İhbar / Müdahale Gerekmedi</option>
@@ -246,23 +246,23 @@
           </select>
         </div>
         <div>
-          <label for="reportNotes" class="block text-xs text-slate-400 mb-1">Olay Yeri Notu</label>
-          <textarea id="reportNotes" rows="3" placeholder="Ekip amiri notu veya hasar bilgisi..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500"></textarea>
+          <label for="reportNotes" class="block text-xs text-slate-500 mb-1">Olay Yeri Notu</label>
+          <textarea id="reportNotes" rows="3" placeholder="Ekip amiri notu veya hasar bilgisi..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 placeholder-slate-500"></textarea>
         </div>
         <div>
-          <label for="reportPhoto" class="block text-xs text-slate-400 mb-1">Olay Yeri Fotoğraf / Video Ekle</label>
-          <input id="reportPhoto" type="file" accept="image/*,video/*" multiple class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+          <label for="reportPhoto" class="block text-xs text-slate-500 mb-1">Olay Yeri Fotoğraf / Video Ekle</label>
+          <input id="reportPhoto" type="file" accept="image/*,video/*" multiple class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 hover:file:bg-slate-300" />
         </div>
       </div>
       <div class="flex gap-2 pt-1">
-        <button id="btnCancelReport" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">İptal</button>
+        <button id="btnCancelReport" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium">İptal</button>
         <button id="btnSubmitReport" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Raporu Kaydet</button>
       </div>
     </div>
   </div>
 
   <!-- TOAST BİLDİRİM -->
-  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 right-4 z-50 bg-slate-800 border border-slate-600 text-white text-sm px-4 py-2.5 rounded-xl shadow-xl"></div>
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 right-4 z-50 bg-slate-900 border border-slate-700 text-white text-sm px-4 py-2.5 rounded-xl shadow-xl"></div>
 
   <script>
     (function () {
@@ -569,7 +569,7 @@
         const pendingAck = stCases.some(c => c.ackStatus.includes("Bekleniyor"));
         const ackEl = document.getElementById('kpiAckStatus');
         ackEl.textContent = pendingAck ? "ACK Bekleyen Vaka Var!" : "Tüm Cihazlar Onaylı";
-        ackEl.className = pendingAck ? "text-sm font-semibold text-amber-400 mt-1.5" : "text-sm font-semibold text-emerald-400 mt-1.5";
+        ackEl.className = pendingAck ? "text-sm font-semibold text-amber-600 mt-1.5" : "text-sm font-semibold text-emerald-600 mt-1.5";
       }
 
       function renderCases() {
@@ -580,7 +580,7 @@
 
         if (filtered.length === 0) {
           container.innerHTML = `
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">
+            <div class="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 text-center text-slate-500 text-sm">
               Bu istasyon için aktif vaka bulunmuyor. Test etmek için sağ üstten <strong>"Yeni Vaka Simüle Et"</strong> butonuna basın.
             </div>`;
           return;
@@ -589,57 +589,57 @@
         container.innerHTML = filtered.map(c => {
           const navUrl = `https://yandex.com/maps/?text=${encodeURIComponent(c.adres + ' ' + c.adresNot)}`;
           const cikisList = c.dispatches.length
-            ? c.dispatches.map((d, idx) => `<div class="text-xs text-slate-200">🚦 Çıkış ${idx + 1}: <span class="font-bold text-white">${d.time}</span> (${d.plate})</div>`).join('')
+            ? c.dispatches.map((d, idx) => `<div class="text-xs text-slate-800">🚦 Çıkış ${idx + 1}: <span class="font-bold text-slate-900">${d.time}</span> (${d.plate})</div>`).join('')
             : `<div class="text-xs text-slate-500">🚦 İstasyondan Çıkış: —</div>`;
 
           return `
-            <article class="bg-slate-900 border ${c.donus ? 'border-slate-800 opacity-85' : 'border-red-500/40'} rounded-2xl p-4 md:p-5 space-y-4 shadow-lg">
+            <article class="bg-white border ${c.donus ? 'border-slate-200 opacity-85' : 'border-red-400'} rounded-2xl p-4 md:p-5 space-y-4 shadow-lg">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">#${c.id}</span>
-                    <span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30 font-medium">${c.tur}</span>
-                    <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${c.ackStatus}</span>
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300">#${c.id}</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-600 border border-red-500/30 font-medium">${c.tur}</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">${c.ackStatus}</span>
                   </div>
-                  <h3 class="text-lg font-bold text-white mt-1.5">${c.tanim}</h3>
+                  <h3 class="text-lg font-bold text-slate-900 mt-1.5">${c.tanim}</h3>
                 </div>
-                <div class="text-right text-xs text-slate-400">
-                  <div>Çağrı: <span class="text-slate-200 font-medium">${c.cagriZamani}</span></div>
+                <div class="text-right text-xs text-slate-500">
+                  <div>Çağrı: <span class="text-slate-800 font-medium">${c.cagriZamani}</span></div>
                   <div>${c.haberVeris}</div>
                 </div>
               </div>
 
-              <p class="text-sm text-slate-300">${c.aciklama}</p>
+              <p class="text-sm text-slate-700">${c.aciklama}</p>
 
-              <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-1.5 text-sm">
-                <div class="font-medium text-slate-100">📍 ${c.adres}</div>
-                <div class="text-xs text-slate-400">Tarif: ${c.adresNot}</div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-sm">
+                <div class="font-medium text-slate-900">📍 ${c.adres}</div>
+                <div class="text-xs text-slate-500">Tarif: ${c.adresNot}</div>
                 <div class="flex flex-wrap gap-3 pt-1 text-xs">
-                  <a href="${navUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 font-medium">🗺️ Navigasyonda Aç</a>
-                  <a href="tel:${c.telefon}" class="text-emerald-400 hover:text-emerald-300 font-medium">📞 İhbarcı: ${c.telefon}</a>
-                  <button type="button" data-action="go-hydrant" class="text-cyan-400 hover:text-cyan-300 font-medium">💧 Yakın Hidrantlar</button>
+                  <a href="${navUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:text-sky-700 font-medium">🗺️ Navigasyonda Aç</a>
+                  <a href="tel:${c.telefon}" class="text-emerald-600 hover:text-emerald-700 font-medium">📞 İhbarcı: ${c.telefon}</a>
+                  <button type="button" data-action="go-hydrant" class="text-cyan-600 hover:text-cyan-300 font-medium">💧 Yakın Hidrantlar</button>
                 </div>
               </div>
 
-              <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3 space-y-1">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
                 ${cikisList}
-                <div class="text-xs text-slate-300">📍 Olay Yerine Varış: <span class="font-bold text-white">${c.varis || '—'}</span></div>
-                <div class="text-xs text-slate-300">🏁 Olay Yerinden Ayrılış: <span class="font-bold text-white">${c.ayrilis || '—'}</span></div>
-                <div class="text-xs text-slate-300">🏠 İstasyona Dönüş: <span class="font-bold text-white">${c.donus || '—'}</span></div>
+                <div class="text-xs text-slate-700">📍 Olay Yerine Varış: <span class="font-bold text-slate-900">${c.varis || '—'}</span></div>
+                <div class="text-xs text-slate-700">🏁 Olay Yerinden Ayrılış: <span class="font-bold text-slate-900">${c.ayrilis || '—'}</span></div>
+                <div class="text-xs text-slate-700">🏠 İstasyona Dönüş: <span class="font-bold text-slate-900">${c.donus || '—'}</span></div>
               </div>
 
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button type="button" data-action="cikis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">🚦 Araç Çıkışı</button>
-                <button type="button" data-action="varis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.varis ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-100'} text-xs font-semibold transition">${c.varis ? '✅ Varış ' + c.varis.slice(0,5) : '📍 Olay Y. Varış'}</button>
-                <button type="button" data-action="ayrilis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.ayrilis ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-100'} text-xs font-semibold transition">${c.ayrilis ? '✅ Ayrılış ' + c.ayrilis.slice(0,5) : '🏁 Olay Y. Ayrılış'}</button>
-                <button type="button" data-action="donus" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.donus ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-100'} text-xs font-semibold transition">${c.donus ? '✅ Dönüş ' + c.donus.slice(0,5) : '🏠 İstasyona Dönüş'}</button>
+                <button type="button" data-action="varis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.varis ? 'bg-emerald-50 text-emerald-700 border border-emerald-500/40' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} text-xs font-semibold transition">${c.varis ? '✅ Varış ' + c.varis.slice(0,5) : '📍 Olay Y. Varış'}</button>
+                <button type="button" data-action="ayrilis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.ayrilis ? 'bg-emerald-50 text-emerald-700 border border-emerald-500/40' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} text-xs font-semibold transition">${c.ayrilis ? '✅ Ayrılış ' + c.ayrilis.slice(0,5) : '🏁 Olay Y. Ayrılış'}</button>
+                <button type="button" data-action="donus" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.donus ? 'bg-emerald-50 text-emerald-700 border border-emerald-500/40' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} text-xs font-semibold transition">${c.donus ? '✅ Dönüş ' + c.donus.slice(0,5) : '🏠 İstasyona Dönüş'}</button>
               </div>
 
               <div class="flex flex-wrap gap-2">
-                <button type="button" data-action="rapor" data-id="${c.id}" class="flex-1 py-2.5 px-3 rounded-xl ${c.report ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30'} text-xs font-semibold transition">
+                <button type="button" data-action="rapor" data-id="${c.id}" class="flex-1 py-2.5 px-3 rounded-xl ${c.report ? 'bg-emerald-50 text-emerald-700 border border-emerald-500/40' : 'bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-500/30'} text-xs font-semibold transition">
                   ${c.report ? '✅ Olay Yeri Raporu Eklendi (' + c.report.summary + ')' : '📸 Olay Yeri Bilgileri / Fotoğraf Ekle'}
                 </button>
-                <button type="button" data-action="duzelt" data-id="${c.id}" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">✏️ Manuel Saat</button>
+                <button type="button" data-action="duzelt" data-id="${c.id}" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">✏️ Manuel Saat</button>
               </div>
             </article>
           `;
@@ -653,12 +653,12 @@
         document.getElementById('fleetGrid').innerHTML = st.trucks.map(plate => {
           const isBusy = busy.has(plate);
           return `
-            <div class="bg-slate-900 border ${isBusy ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl p-4 flex items-center justify-between">
+            <div class="bg-white border ${isBusy ? 'border-amber-400' : 'border-slate-200'} shadow-sm rounded-xl p-4 flex items-center justify-between">
               <div>
-                <div class="font-mono font-bold text-base text-white">${plate}</div>
-                <div class="text-xs text-slate-400 mt-0.5">${st.name}</div>
+                <div class="font-mono font-bold text-base text-slate-900">${plate}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${st.name}</div>
               </div>
-              <span class="text-xs px-2.5 py-1 rounded-full font-medium ${isBusy ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}">
+              <span class="text-xs px-2.5 py-1 rounded-full font-medium ${isBusy ? 'bg-amber-500/15 text-amber-700 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30'}">
                 ${isBusy ? '🚒 Vakada' : '✅ Hazır'}
               </span>
             </div>
@@ -672,25 +672,25 @@
           h.code.toLocaleLowerCase('tr-TR').includes(q) || h.area.toLocaleLowerCase('tr-TR').includes(q)
         );
         document.getElementById('hydrantList').innerHTML = list.map(h => `
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div class="bg-white border border-slate-200 shadow-sm rounded-xl p-4 flex items-center justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-bold text-cyan-400">${h.code}</span>
-                <span class="text-xs text-slate-400">• ${h.distance}</span>
+                <span class="font-mono text-xs font-bold text-cyan-600">${h.code}</span>
+                <span class="text-xs text-slate-500">• ${h.distance}</span>
               </div>
-              <div class="text-sm font-medium text-white mt-1">${h.area}</div>
+              <div class="text-sm font-medium text-slate-900 mt-1">${h.area}</div>
             </div>
-            <span class="text-xs px-2.5 py-1 rounded-full shrink-0 ${h.status === 'Aktif' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${h.status}</span>
+            <span class="text-xs px-2.5 py-1 rounded-full shrink-0 ${h.status === 'Aktif' ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-700 border border-amber-500/30'}">${h.status}</span>
           </div>
-        `).join('') || `<div class="text-sm text-slate-400">Eşleşen hidrant bulunamadı.</div>`;
+        `).join('') || `<div class="text-sm text-slate-500">Eşleşen hidrant bulunamadı.</div>`;
       }
 
       function renderApiLogs() {
         document.getElementById('apiLogList').innerHTML = apiLogs.map(l => `
-          <div class="bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-xs flex items-start gap-2.5">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs flex items-start gap-2.5">
             <span class="font-mono text-slate-500 shrink-0">${l.time}</span>
-            <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono shrink-0">${l.type}</span>
-            <span class="text-slate-200">${l.msg}</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 font-mono shrink-0">${l.type}</span>
+            <span class="text-slate-700">${l.msg}</span>
           </div>
         `).join('');
       }
@@ -712,13 +712,13 @@
           const isAct = btn.dataset.tab === tabName;
           btn.className = isAct
             ? 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-red-600 text-white'
-            : 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800';
+            : 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100';
         });
         document.querySelectorAll('.tab-btn-mobile').forEach(btn => {
           const isAct = btn.dataset.tab === tabName;
           btn.className = isAct
-            ? 'tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-red-400 font-semibold'
-            : 'tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400';
+            ? 'tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-red-600 font-semibold'
+            : 'tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-500';
         });
       }
 
@@ -837,7 +837,7 @@
           document.getElementById('truckCheckboxList').innerHTML = st.trucks.map(plate => {
             const out = alreadyOut.has(plate);
             return `
-              <label class="flex items-center gap-2 p-2.5 rounded-xl border ${out ? 'bg-emerald-950/30 border-emerald-700/50 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-100 cursor-pointer'} text-xs font-mono">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border ${out ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-slate-800 border-slate-700 text-slate-100 cursor-pointer'} text-xs font-mono">
                 <input type="checkbox" value="${plate}" ${out ? 'disabled checked' : ''} class="accent-red-500 w-4 h-4" />
                 <span>${plate}</span>
               </label>
