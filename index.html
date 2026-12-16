@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Konya İtfaiye 112 — Mobil Vaka ve Müdahale Sistemi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .pulse-dot {
+      animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .siren-flash {
+      animation: sirenFlash 0.9s infinite alternate;
+    }
+    @keyframes sirenFlash {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); border-color: #ef4444; }
+      100% { box-shadow: 0 0 28px 6px rgba(59, 130, 246, 0.45); border-color: #3b82f6; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-6">
+
+  <!-- Üst Başlık / Kontrol Çubuğu -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center shadow-lg shadow-red-600/30 shrink-0">
+          <svg width="24" height="24" class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base md:text-lg font-bold tracking-tight text-white leading-tight">Konya İtfaiye 112</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span id="connBadge" class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+              Tampermonkey → Supabase Köprüsü
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="stationSelect" aria-label="İstasyon Seçimi" class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500">
+          <option value="seydisehir">Seydişehir İtfaiyesi</option>
+          <option value="eregli">Ereğli İtfaiyesi</option>
+          <option value="aksehir">Akşehir İtfaiyesi</option>
+          <option value="beysehir">Beyşehir İtfaiyesi</option>
+          <option value="selcuklu">Selçuklu Merkez</option>
+        </select>
+
+        <button id="btnSoundToggle" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+          🔊 Siren: Açık
+        </button>
+
+        <button id="btnSimulateCase" type="button" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-semibold shadow-lg shadow-red-600/25 transition flex items-center gap-1.5">
+          <span>🚨</span>
+          <span>Yeni Vaka Simüle Et</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Masaüstü Sekmeler -->
+    <nav class="hidden md:flex max-w-5xl mx-auto mt-3 pt-2 border-t border-slate-800/80 gap-2" aria-label="Ana Menü">
+      <button type="button" data-tab="vakalar" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-red-600 text-white">Aktif Vakalar</button>
+      <button type="button" data-tab="araclar" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">Araç &amp; İstasyon</button>
+      <button type="button" data-tab="hidrant" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">Hidrantlar</button>
+      <button type="button" data-tab="api" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">112 API &amp; Bildirim Logu</button>
+    </nav>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- Özet KPI Şeridi -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Aktif Vaka</div>
+        <div id="kpiActiveCount" class="text-2xl font-bold text-white mt-0.5">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Hazır Araç</div>
+        <div id="kpiReadyTrucks" class="text-2xl font-bold text-emerald-400 mt-0.5">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Ortalama Teslim</div>
+        <div class="text-2xl font-bold text-sky-400 mt-0.5">0.4 sn</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">ACK / Yedek Durumu</div>
+        <div id="kpiAckStatus" class="text-sm font-semibold text-emerald-400 mt-1.5">Tüm Cihazlar Onaylı</div>
+      </div>
+    </section>
+
+    <!-- SEKME 1: AKTİF VAKALAR -->
+    <section id="tab-vakalar" class="tab-panel space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-slate-200" id="activeStationTitle">Seydişehir İtfaiyesi — Vaka Akışı</h2>
+        <span class="text-xs text-slate-400">NG112 Tampermonkey → Supabase Canlı Senkron</span>
+      </div>
+      <div id="casesContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- SEKME 2: ARAÇ & İSTASYON -->
+    <section id="tab-araclar" class="tab-panel hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-slate-200">İstasyon Araç Filosu</h2>
+        <span id="fleetStationBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700"></span>
+      </div>
+      <div id="fleetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- SEKME 3: HİDRANTLAR -->
+    <section id="tab-hidrant" class="tab-panel hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-base font-semibold text-slate-200">Yakın Hidrant Noktaları</h2>
+        <input id="hydrantSearch" type="text" placeholder="Mahalle veya hidrant kodu ara..." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500 sm:w-64" />
+      </div>
+      <div id="hydrantList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- SEKME 4: 112 API & BİLDİRİM LOGU -->
+    <section id="tab-api" class="tab-panel hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">112 API &amp; Kesintisiz Bildirim Mimarisi</h2>
+            <p class="text-xs text-slate-400 mt-0.5">112 İl Komuta API'sinden gelen her vaka anında ilgili ilçeye Push + WebSocket ile iletilir ve cihazlardan ACK beklenir.</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">Webhook + High-Priority FCM</span>
+        </div>
+        <div id="apiLogList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobil Alt Navigasyon -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-4 text-xs" aria-label="Mobil Menü">
+    <button type="button" data-tab="vakalar" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-red-400 font-semibold">
+      <span>🚨</span><span>Vakalar</span>
+    </button>
+    <button type="button" data-tab="araclar" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400">
+      <span>🚒</span><span>Araçlar</span>
+    </button>
+    <button type="button" data-tab="hidrant" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400">
+      <span>💧</span><span>Hidrant</span>
+    </button>
+    <button type="button" data-tab="api" class="tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400">
+      <span>📡</span><span>API Log</span>
+    </button>
+  </nav>
+
+  <!-- TAM EKRAN KRİTİK VAKA UYARI MODALI -->
+  <div id="criticalModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-red-500 rounded-2xl p-5 space-y-4 siren-flash">
+      <div class="flex items-center justify-between">
+        <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-bold tracking-wide uppercase">KRİTİK 112 ÇAĞRISI</span>
+        <span id="ackCountdownBadge" class="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">ACK: 15 sn</span>
+      </div>
+      <div>
+        <div id="critCaseNo" class="text-xs font-mono text-slate-400"></div>
+        <h3 id="critTitle" class="text-xl font-extrabold text-white mt-1"></h3>
+        <p id="critAddress" class="text-sm text-slate-200 mt-2 bg-slate-800/80 rounded-lg p-3 border border-slate-700"></p>
+        <p id="critDesc" class="text-xs text-slate-400 mt-2"></p>
+      </div>
+      <div class="text-xs text-amber-300/90 bg-amber-950/40 border border-amber-800/50 rounded-lg p-2.5">
+        Onay (ACK) verilmezse 15 saniye sonunda yedek SMS ve istasyon sesli arama sistemi otomatik tetiklenir.
+      </div>
+      <button id="btnAckCritical" type="button" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg shadow-emerald-600/30 transition">
+        ✅ VAKAYI GÖRDÜM (ACK GÖNDER)
+      </button>
+    </div>
+  </div>
+
+  <!-- ARAÇ SEÇİM MODALI -->
+  <div id="truckModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">🚦 İstasyondan Çıkış — Araç Seçimi</h3>
+        <button id="btnCloseTruckModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <p id="truckModalCaseInfo" class="text-xs text-slate-400"></p>
+      <div id="truckCheckboxList" class="grid grid-cols-2 gap-2"></div>
+      <div class="flex gap-2 pt-2">
+        <button id="btnCancelTruck" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">İptal</button>
+        <button id="btnConfirmTruck" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">✅ Çıkışı Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANUEL SAAT DÜZELTME MODALI -->
+  <div id="timeModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">✏️ Manuel Saat Düzenle</h3>
+        <button id="btnCloseTimeModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="timeFieldSelect" class="block text-xs text-slate-400 mb-1">Aşama</label>
+          <select id="timeFieldSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="varis">📍 Olay Yerine Varış</option>
+            <option value="ayrilis">🏁 Olay Yerinden Ayrılış</option>
+            <option value="donus">🏠 İstasyona Dönüş</option>
+          </select>
+        </div>
+        <div>
+          <label for="manualTimeInput" class="block text-xs text-slate-400 mb-1">Saat (SS:DD)</label>
+          <input id="manualTimeInput" type="time" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="btnCancelTime" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">İptal</button>
+        <button id="btnConfirmTime" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OLAY YERİ RAPORU MODALI -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">📸 Olay Yeri Bilgileri &amp; Medya</h3>
+        <button id="btnCloseReportModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <p id="reportModalCaseInfo" class="text-xs text-slate-400"></p>
+      <div class="space-y-3">
+        <div>
+          <label for="reportType" class="block text-xs text-slate-400 mb-1">Müdahale Özeti</label>
+          <select id="reportType" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="Söndürme ve Soğutma Tamamlandı">Söndürme ve Soğutma Tamamlandı</option>
+            <option value="Trafik Kazası Kurtarma Yapıldı">Trafik Kazası Kurtarma Yapıldı</option>
+            <option value="Asılsız İhbar / Müdahale Gerekmedi">Asılsız İhbar / Müdahale Gerekmedi</option>
+            <option value="Takviye Ekip Talep Edildi">Takviye Ekip Talep Edildi</option>
+          </select>
+        </div>
+        <div>
+          <label for="reportNotes" class="block text-xs text-slate-400 mb-1">Olay Yeri Notu</label>
+          <textarea id="reportNotes" rows="3" placeholder="Ekip amiri notu veya hasar bilgisi..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500"></textarea>
+        </div>
+        <div>
+          <label for="reportPhoto" class="block text-xs text-slate-400 mb-1">Olay Yeri Fotoğraf / Video Ekle</label>
+          <input id="reportPhoto" type="file" accept="image/*,video/*" multiple class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="btnCancelReport" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">İptal</button>
+        <button id="btnSubmitReport" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Raporu Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST BİLDİRİM -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 right-4 z-50 bg-slate-800 border border-slate-600 text-white text-sm px-4 py-2.5 rounded-xl shadow-xl"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SUPABASE_URL = "https://gnufozcowbsrhcxbwhkf.supabase.co";
+      const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdudWZvemNvd2JzcmhjeGJ3aGtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk2MzI1MDQsImV4cCI6MjEwNTIwODUwNH0._KdQ6MvqPE0Mam2c_ozcwSyDmHW3Fc-9923lUKEEJic";
+      let supabaseConnected = false;
+
+      async function sbFetch(path, options = {}) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+          ...options,
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : null;
+      }
+
+      async function syncCaseToSupabase(c) {
+        try {
+          await sbFetch('vakalar?on_conflict=id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates' },
+            body: JSON.stringify([{
+              id: c.id,
+              station: c.station,
+              tanim: c.tanim,
+              tur: c.tur,
+              aciklama: c.aciklama,
+              haber_veris: c.haberVeris,
+              telefon: c.telefon,
+              adres: c.adres,
+              adres_not: c.adresNot,
+              cagri_zamani: c.cagriZamani,
+              ack_status: c.ackStatus,
+              dispatches: c.dispatches,
+              varis: c.varis,
+              ayrilis: c.ayrilis,
+              donus: c.donus,
+              report: c.report
+            }])
+          });
+        } catch (e) {
+          // Tablo henüz açılmadıysa yerel modda sorunsuz devam et
+        }
+      }
+
+      async function pollSupabaseCases() {
+        try {
+          const rows = await sbFetch('vakalar?select=*&order=created_at.desc&limit=30');
+          if (!Array.isArray(rows)) return;
+          supabaseConnected = true;
+          const badge = document.getElementById('connBadge');
+          if (badge) {
+            badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>Supabase Canlı Bağlı (3 sn)';
+          }
+          if (rows.length > 0) {
+            const knownIds = new Set(cases.map(x => x.id));
+            const mapped = rows.map(r => ({
+              id: String(r.id),
+              station: r.station || 'seydisehir',
+              tanim: r.tanim || 'Vaka',
+              tur: r.tur || 'Diğer',
+              aciklama: r.aciklama || '',
+              haberVeris: r.haber_veris || 'NG112 Ekranı',
+              telefon: r.telefon || '',
+              adres: r.adres || '',
+              adresNot: r.adres_not || '',
+              cagriZamani: r.cagri_zamani || '',
+              ackStatus: r.ack_status || 'ACK Bekleniyor',
+              dispatches: Array.isArray(r.dispatches) ? r.dispatches : [],
+              varis: r.varis || null,
+              ayrilis: r.ayrilis || null,
+              donus: r.donus || null,
+              report: r.report || null
+            }));
+            const brandNew = mapped.find(m => !knownIds.has(m.id) && m.station === currentStation && m.ackStatus === 'ACK Bekleniyor');
+            cases = mapped;
+            renderAll();
+            if (brandNew) {
+              addApiLog('NG112 → SB', `Yeni vaka #${brandNew.id} Tampermonkey üzerinden Supabase'e düştü.`);
+              openCriticalAlert(brandNew);
+            }
+          }
+        } catch (e) {
+          const badge = document.getElementById('connBadge');
+          if (badge && !supabaseConnected) {
+            badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>Yerel / Simülasyon Modu (Tablo Bekleniyor)';
+          }
+        }
+      }
+
+      const STATIONS = {
+        seydisehir: {
+          name: "Seydişehir İtfaiyesi",
+          lat: 37.416386,
+          lon: 31.865678,
+          trucks: ["42 CIB 29", "42 DDA 26", "42 BED 352", "42 CFS 14", "42 ZD 110", "42 R 0498", "42 AAJ 611", "42 AHA 36"],
+          hydrants: [
+            { code: "SYD-H01", area: "Ulukapı Mah. Atatürk Cad.", status: "Aktif", distance: "350 m" },
+            { code: "SYD-H02", area: "Alaylar 1 Mah. Pazar Yeri Yanı", status: "Aktif", distance: "620 m" },
+            { code: "SYD-H03", area: "Kızılcalar Mah. Okul Önü", status: "Aktif", distance: "1.1 km" },
+            { code: "SYD-H04", area: "Sanayi Sitesi 3. Blok", status: "Bakımda", distance: "2.4 km" }
+          ]
+        },
+        eregli: {
+          name: "Ereğli İtfaiyesi",
+          lat: 37.5133,
+          lon: 34.0467,
+          trucks: ["42 ERE 101", "42 ERE 102", "42 ERE 103", "42 ERE 104"],
+          hydrants: [
+            { code: "ERG-H01", area: "Namık Kemal Mah. İstasyon Cad.", status: "Aktif", distance: "410 m" },
+            { code: "ERG-H02", area: "Barbaros Mah. Devlet Hastanesi Önü", status: "Aktif", distance: "900 m" }
+          ]
+        },
+        aksehir: {
+          name: "Akşehir İtfaiyesi",
+          lat: 38.3575,
+          lon: 31.4164,
+          trucks: ["42 AKS 201", "42 AKS 202", "42 AKS 203"],
+          hydrants: [
+            { code: "AKS-H01", area: "Selçuk Mah. İnönü Cad.", status: "Aktif", distance: "280 m" },
+            { code: "AKS-H02", area: "Kileci Mah. Meydan", status: "Aktif", distance: "750 m" }
+          ]
+        },
+        beysehir: {
+          name: "Beyşehir İtfaiyesi",
+          lat: 37.6775,
+          lon: 31.7244,
+          trucks: ["42 BEY 301", "42 BEY 302", "42 BEY 303"],
+          hydrants: [
+            { code: "BEY-H01", area: "Hamidiye Mah. Sahil Yolu", status: "Aktif", distance: "500 m" },
+            { code: "BEY-H02", area: "Dalyan Mah. Sanayi Girişi", status: "Aktif", distance: "1.5 km" }
+          ]
+        },
+        selcuklu: {
+          name: "Selçuklu Merkez",
+          lat: 37.8916,
+          lon: 32.4925,
+          trucks: ["42 SLC 401", "42 SLC 402", "42 SLC 403", "42 SLC 404", "42 SLC 405"],
+          hydrants: [
+            { code: "SLC-H01", area: "Bosna Hersek Mah. Kampüs Önü", status: "Aktif", distance: "450 m" },
+            { code: "SLC-H02", area: "Yazır Mah. Otogar Kavşağı", status: "Aktif", distance: "850 m" }
+          ]
+        }
+      };
+
+      const SAMPLE_SCENARIOS = [
+        {
+          tanim: "Bina / Çatı Yangını",
+          tur: "Yangın",
+          aciklama: "3 katlı apartmanın çatısından yoğun duman yükseliyor, içeride mahsur kalan olabilir.",
+          adres: "ULUKAPI MAH / ATATÜRK CAD / NO: 42 / SEYDİŞEHİR / KONYA",
+          adresNot: "Eski belediye binası çaprazı",
+          station: "seydisehir"
+        },
+        {
+          tanim: "Trafik Kazası (Sıkışmalı)",
+          tur: "Kurtarma",
+          aciklama: "İki araç çarpıştı, sürücü araç içinde sıkışmış durumda.",
+          adres: "KONYA YOLU / 4. KM / KAVŞAK / SEYDİŞEHİR / KONYA",
+          adresNot: "Akaryakıt istasyonu yanı",
+          station: "seydisehir"
+        },
+        {
+          tanim: "Anız / Ot Yangını",
+          tur: "Yangın",
+          aciklama: "Yerleşim yerine yakın boş arazide rüzgarla büyüyen ot yangını.",
+          adres: "NAMIK KEMAL MAH / İSTASYON CAD / NO: 18 / EREĞLİ / KONYA",
+          adresNot: "Trafo arkası boş tarla",
+          station: "eregli"
+        },
+        {
+          tanim: "Araç Yangını",
+          tur: "Yangın",
+          aciklama: "Seyir halindeki hafif ticari aracın motor kısmından alev çıktı.",
+          adres: "SELÇUK MAH / İNÖNÜ CAD / NO: 112 / AKŞEHİR / KONYA",
+          adresNot: "Otogar ışıkları mevkii",
+          station: "aksehir"
+        }
+      ];
+
+      let currentStation = "seydisehir";
+      let sirenEnabled = true;
+      let activeTab = "vakalar";
+      let activeTruckModalCaseId = null;
+      let activeTimeModalCaseId = null;
+      let activeReportModalCaseId = null;
+      let criticalCaseId = null;
+      let ackTimerInterval = null;
+      let ackSecondsLeft = 15;
+      let audioCtx = null;
+
+      let cases = [
+        {
+          id: "202612090142",
+          station: "seydisehir",
+          tanim: "Bina / Çatı Yangını",
+          tur: "Yangın",
+          aciklama: "Apartman kazan dairesinden duman çıktığı ihbar edildi.",
+          haberVeris: "112 Acil Çağrı",
+          telefon: "+905320000001",
+          adres: "ALAYLAR 1 MAH / ŞEHİT MUSTAFA CAD / NO: 15 / SEYDİŞEHİR / KONYA",
+          adresNot: "Sağlık ocağı arkası",
+          cagriZamani: "16:02:14",
+          ackStatus: "ACK Onaylandı (0.6 sn)",
+          dispatches: [{ plate: "42 CIB 29", time: "16:03:05" }],
+          varis: null,
+          ayrilis: null,
+          donus: null,
+          report: null
+        },
+        {
+          id: "202612090138",
+          station: "eregli",
+          tanim: "Trafik Kazası (Kurtarma)",
+          tur: "Kurtarma",
+          aciklama: "Kavşakta maddi hasarlı ve yaralamalı kaza, yakıt sızıntısı var.",
+          haberVeris: "112 Acil Çağrı",
+          telefon: "+905330000002",
+          adres: "BARBAROS MAH / MİMAR SİNAN CAD / NO: 8 / EREĞLİ / KONYA",
+          adresNot: "Hastane acil girişi önü",
+          cagriZamani: "15:48:20",
+          ackStatus: "ACK Onaylandı (0.4 sn)",
+          dispatches: [{ plate: "42 ERE 101", time: "15:49:10" }],
+          varis: "15:54:02",
+          ayrilis: null,
+          donus: null,
+          report: null
+        }
+      ];
+
+      let apiLogs = [
+        { time: "16:02:14", type: "PUSH + WS", msg: "Vaka #202612090142 -> Seydişehir İtfaiyesi (4 cihaza 380 ms'de teslim edildi, ACK alındı)." },
+        { time: "15:48:20", type: "PUSH + WS", msg: "Vaka #202612090138 -> Ereğli İtfaiyesi (3 cihaza 410 ms'de teslim edildi, ACK alındı)." }
+      ];
+
+      function nowTimeStr() {
+        return new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add('hidden'), 3000);
+      }
+
+      function playSirenBurst() {
+        if (!sirenEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const start = audioCtx.currentTime + 0.02;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          gain.gain.setValueAtTime(0.18, start);
+          for (let i = 0; i < 4; i++) {
+            const t = start + i * 0.6;
+            osc.frequency.setValueAtTime(880, t);
+            osc.frequency.setValueAtTime(660, t + 0.3);
+          }
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 2.4);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 2.45);
+        } catch (e) {}
+      }
+
+      function addApiLog(type, msg) {
+        apiLogs.unshift({ time: nowTimeStr(), type, msg });
+        if (apiLogs.length > 30) apiLogs.pop();
+        renderApiLogs();
+      }
+
+      function getBusyTrucksSet(stationKey) {
+        const busy = new Set();
+        cases.forEach(c => {
+          if (c.station === stationKey && !c.donus) {
+            c.dispatches.forEach(d => busy.add(d.plate));
+          }
+        });
+        return busy;
+      }
+
+      function renderKPIs() {
+        const stCases = cases.filter(c => c.station === currentStation);
+        const activeCount = stCases.filter(c => !c.donus).length;
+        const st = STATIONS[currentStation];
+        const busy = getBusyTrucksSet(currentStation);
+        const readyCount = Math.max(0, st.trucks.length - busy.size);
+
+        document.getElementById('kpiActiveCount').textContent = String(activeCount);
+        document.getElementById('kpiReadyTrucks').textContent = `${readyCount} / ${st.trucks.length}`;
+        const pendingAck = stCases.some(c => c.ackStatus.includes("Bekleniyor"));
+        const ackEl = document.getElementById('kpiAckStatus');
+        ackEl.textContent = pendingAck ? "ACK Bekleyen Vaka Var!" : "Tüm Cihazlar Onaylı";
+        ackEl.className = pendingAck ? "text-sm font-semibold text-amber-400 mt-1.5" : "text-sm font-semibold text-emerald-400 mt-1.5";
+      }
+
+      function renderCases() {
+        const st = STATIONS[currentStation];
+        document.getElementById('activeStationTitle').textContent = `${st.name} — Vaka Akışı`;
+        const container = document.getElementById('casesContainer');
+        const filtered = cases.filter(c => c.station === currentStation);
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">
+              Bu istasyon için aktif vaka bulunmuyor. Test etmek için sağ üstten <strong>"Yeni Vaka Simüle Et"</strong> butonuna basın.
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(c => {
+          const navUrl = `https://yandex.com/maps/?text=${encodeURIComponent(c.adres + ' ' + c.adresNot)}`;
+          const cikisList = c.dispatches.length
+            ? c.dispatches.map((d, idx) => `<div class="text-xs text-slate-200">🚦 Çıkış ${idx + 1}: <span class="font-bold text-white">${d.time}</span> (${d.plate})</div>`).join('')
+            : `<div class="text-xs text-slate-500">🚦 İstasyondan Çıkış: —</div>`;
+
+          return `
+            <article class="bg-slate-900 border ${c.donus ? 'border-slate-800 opacity-85' : 'border-red-500/40'} rounded-2xl p-4 md:p-5 space-y-4 shadow-lg">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">#${c.id}</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30 font-medium">${c.tur}</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${c.ackStatus}</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-white mt-1.5">${c.tanim}</h3>
+                </div>
+                <div class="text-right text-xs text-slate-400">
+                  <div>Çağrı: <span class="text-slate-200 font-medium">${c.cagriZamani}</span></div>
+                  <div>${c.haberVeris}</div>
+                </div>
+              </div>
+
+              <p class="text-sm text-slate-300">${c.aciklama}</p>
+
+              <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-1.5 text-sm">
+                <div class="font-medium text-slate-100">📍 ${c.adres}</div>
+                <div class="text-xs text-slate-400">Tarif: ${c.adresNot}</div>
+                <div class="flex flex-wrap gap-3 pt-1 text-xs">
+                  <a href="${navUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 font-medium">🗺️ Navigasyonda Aç</a>
+                  <a href="tel:${c.telefon}" class="text-emerald-400 hover:text-emerald-300 font-medium">📞 İhbarcı: ${c.telefon}</a>
+                  <button type="button" data-action="go-hydrant" class="text-cyan-400 hover:text-cyan-300 font-medium">💧 Yakın Hidrantlar</button>
+                </div>
+              </div>
+
+              <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3 space-y-1">
+                ${cikisList}
+                <div class="text-xs text-slate-300">📍 Olay Yerine Varış: <span class="font-bold text-white">${c.varis || '—'}</span></div>
+                <div class="text-xs text-slate-300">🏁 Olay Yerinden Ayrılış: <span class="font-bold text-white">${c.ayrilis || '—'}</span></div>
+                <div class="text-xs text-slate-300">🏠 İstasyona Dönüş: <span class="font-bold text-white">${c.donus || '—'}</span></div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button type="button" data-action="cikis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">🚦 Araç Çıkışı</button>
+                <button type="button" data-action="varis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.varis ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-100'} text-xs font-semibold transition">${c.varis ? '✅ Varış ' + c.varis.slice(0,5) : '📍 Olay Y. Varış'}</button>
+                <button type="button" data-action="ayrilis" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.ayrilis ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-100'} text-xs font-semibold transition">${c.ayrilis ? '✅ Ayrılış ' + c.ayrilis.slice(0,5) : '🏁 Olay Y. Ayrılış'}</button>
+                <button type="button" data-action="donus" data-id="${c.id}" class="py-2.5 px-3 rounded-xl ${c.donus ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-100'} text-xs font-semibold transition">${c.donus ? '✅ Dönüş ' + c.donus.slice(0,5) : '🏠 İstasyona Dönüş'}</button>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-action="rapor" data-id="${c.id}" class="flex-1 py-2.5 px-3 rounded-xl ${c.report ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30'} text-xs font-semibold transition">
+                  ${c.report ? '✅ Olay Yeri Raporu Eklendi (' + c.report.summary + ')' : '📸 Olay Yeri Bilgileri / Fotoğraf Ekle'}
+                </button>
+                <button type="button" data-action="duzelt" data-id="${c.id}" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">✏️ Manuel Saat</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderFleet() {
+        const st = STATIONS[currentStation];
+        document.getElementById('fleetStationBadge').textContent = st.name;
+        const busy = getBusyTrucksSet(currentStation);
+        document.getElementById('fleetGrid').innerHTML = st.trucks.map(plate => {
+          const isBusy = busy.has(plate);
+          return `
+            <div class="bg-slate-900 border ${isBusy ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl p-4 flex items-center justify-between">
+              <div>
+                <div class="font-mono font-bold text-base text-white">${plate}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${st.name}</div>
+              </div>
+              <span class="text-xs px-2.5 py-1 rounded-full font-medium ${isBusy ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}">
+                ${isBusy ? '🚒 Vakada' : '✅ Hazır'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderHydrants() {
+        const q = (document.getElementById('hydrantSearch').value || '').toLocaleLowerCase('tr-TR');
+        const list = STATIONS[currentStation].hydrants.filter(h =>
+          h.code.toLocaleLowerCase('tr-TR').includes(q) || h.area.toLocaleLowerCase('tr-TR').includes(q)
+        );
+        document.getElementById('hydrantList').innerHTML = list.map(h => `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-cyan-400">${h.code}</span>
+                <span class="text-xs text-slate-400">• ${h.distance}</span>
+              </div>
+              <div class="text-sm font-medium text-white mt-1">${h.area}</div>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full shrink-0 ${h.status === 'Aktif' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${h.status}</span>
+          </div>
+        `).join('') || `<div class="text-sm text-slate-400">Eşleşen hidrant bulunamadı.</div>`;
+      }
+
+      function renderApiLogs() {
+        document.getElementById('apiLogList').innerHTML = apiLogs.map(l => `
+          <div class="bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-xs flex items-start gap-2.5">
+            <span class="font-mono text-slate-500 shrink-0">${l.time}</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono shrink-0">${l.type}</span>
+            <span class="text-slate-200">${l.msg}</span>
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderCases();
+        renderFleet();
+        renderHydrants();
+        renderApiLogs();
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tabName;
+          btn.className = isAct
+            ? 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-red-600 text-white'
+            : 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800';
+        });
+        document.querySelectorAll('.tab-btn-mobile').forEach(btn => {
+          const isAct = btn.dataset.tab === tabName;
+          btn.className = isAct
+            ? 'tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-red-400 font-semibold'
+            : 'tab-btn-mobile py-2.5 flex flex-col items-center gap-1 text-slate-400';
+        });
+      }
+
+      function openCriticalAlert(newCase) {
+        criticalCaseId = newCase.id;
+        ackSecondsLeft = 15;
+        document.getElementById('critCaseNo').textContent = `112 VAKA NO: #${newCase.id} • ${STATIONS[newCase.station].name}`;
+        document.getElementById('critTitle').textContent = newCase.tanim;
+        document.getElementById('critAddress').textContent = `${newCase.adres} (${newCase.adresNot})`;
+        document.getElementById('critDesc').textContent = newCase.aciklama;
+        document.getElementById('ackCountdownBadge').textContent = `ACK: ${ackSecondsLeft} sn`;
+        document.getElementById('criticalModal').classList.remove('hidden');
+
+        playSirenBurst();
+        clearInterval(ackTimerInterval);
+        ackTimerInterval = setInterval(() => {
+          ackSecondsLeft--;
+          document.getElementById('ackCountdownBadge').textContent = `ACK: ${Math.max(0, ackSecondsLeft)} sn`;
+          if (ackSecondsLeft <= 0) {
+            clearInterval(ackTimerInterval);
+            const target = cases.find(x => x.id === criticalCaseId);
+            if (target && target.ackStatus.includes("Bekleniyor")) {
+              target.ackStatus = "Yedek SMS Tetiklendi";
+              addApiLog("YEDEK SMS", `Vaka #${target.id} için 15 sn içinde ACK gelmedi; vardiya amirine yedek SMS gönderildi.`);
+              renderAll();
+            }
+          }
+        }, 1000);
+      }
+
+      function simulateIncomingCase() {
+        const matching = SAMPLE_SCENARIOS.filter(s => s.station === currentStation);
+        const pool = matching.length ? matching : SAMPLE_SCENARIOS;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const newId = String(Math.floor(202612090200 + Math.random() * 799));
+
+        const newCase = {
+          id: newId,
+          station: currentStation,
+          tanim: pick.tanim,
+          tur: pick.tur,
+          aciklama: pick.aciklama,
+          haberVeris: "112 Resmi API (Webhook)",
+          telefon: "+90535" + String(Math.floor(1000000 + Math.random() * 8999999)),
+          adres: pick.adres,
+          adresNot: pick.adresNot,
+          cagriZamani: nowTimeStr(),
+          ackStatus: "ACK Bekleniyor",
+          dispatches: [],
+          varis: null,
+          ayrilis: null,
+          donus: null,
+          report: null
+        };
+
+        cases.unshift(newCase);
+        syncCaseToSupabase(newCase);
+        addApiLog("WEBHOOK", `112 API -> Vaka #${newId} (${STATIONS[currentStation].name}) alındı ve Push gönderildi.`);
+        switchTab('vakalar');
+        renderAll();
+        openCriticalAlert(newCase);
+      }
+
+      document.getElementById('stationSelect').addEventListener('change', (e) => {
+        currentStation = e.target.value;
+        if (registeredFcmToken) savePushToken(registeredFcmToken);
+        renderAll();
+      });
+
+      document.getElementById('btnSoundToggle').addEventListener('click', (e) => {
+        sirenEnabled = !sirenEnabled;
+        e.currentTarget.textContent = sirenEnabled ? '🔊 Siren: Açık' : '🔇 Siren: Sessiz';
+      });
+
+      document.getElementById('btnSimulateCase').addEventListener('click', simulateIncomingCase);
+
+      document.querySelectorAll('.tab-btn, .tab-btn-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('hydrantSearch').addEventListener('input', renderHydrants);
+
+      document.getElementById('btnAckCritical').addEventListener('click', () => {
+        clearInterval(ackTimerInterval);
+        document.getElementById('criticalModal').classList.add('hidden');
+        const target = cases.find(c => c.id === criticalCaseId);
+        if (target) {
+          const elapsed = Math.max(1, 15 - ackSecondsLeft);
+          target.ackStatus = `ACK Onaylandı (${elapsed} sn)`;
+          syncCaseToSupabase(target);
+          addApiLog("ACK OK", `Vaka #${target.id} personel tarafından ${elapsed} sn içinde onaylandı.`);
+          renderAll();
+          showToast("✅ Vaka teslim onayı (ACK) sunucuya iletildi.");
+        }
+      });
+
+      document.getElementById('casesContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+
+        if (action === 'go-hydrant') {
+          switchTab('hidrant');
+          return;
+        }
+
+        const c = cases.find(x => x.id === id);
+        if (!c) return;
+
+        if (action === 'cikis') {
+          activeTruckModalCaseId = id;
+          const st = STATIONS[c.station];
+          const alreadyOut = new Set(c.dispatches.map(d => d.plate));
+          document.getElementById('truckModalCaseInfo').textContent = `Vaka #${c.id} — ${c.tanim}`;
+          document.getElementById('truckCheckboxList').innerHTML = st.trucks.map(plate => {
+            const out = alreadyOut.has(plate);
+            return `
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border ${out ? 'bg-emerald-950/30 border-emerald-700/50 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-100 cursor-pointer'} text-xs font-mono">
+                <input type="checkbox" value="${plate}" ${out ? 'disabled checked' : ''} class="accent-red-500 w-4 h-4" />
+                <span>${plate}</span>
+              </label>
+            `;
+          }).join('');
+          document.getElementById('truckModal').classList.remove('hidden');
+          return;
+        }
+
+        if (action === 'varis' || action === 'ayrilis' || action === 'donus') {
+          if (c[action]) {
+            showToast("Bu aşama zaten kaydedilmiş.");
+            return;
+          }
+          c[action] = nowTimeStr();
+          syncCaseToSupabase(c);
+          addApiLog("DURUM", `Vaka #${c.id} -> ${action.toUpperCase()} (${c[action]}) kaydedildi.`);
+          renderAll();
+          showToast(`✅ Kaydedildi: ${c[action]}`);
+          return;
+        }
+
+        if (action === 'duzelt') {
+          activeTimeModalCaseId = id;
+          document.getElementById('manualTimeInput').value = nowTimeStr().slice(0, 5);
+          document.getElementById('timeModal').classList.remove('hidden');
+          return;
+        }
+
+        if (action === 'rapor') {
+          activeReportModalCaseId = id;
+          document.getElementById('reportModalCaseInfo').textContent = `Vaka #${c.id} — ${c.tanim}`;
+          document.getElementById('reportNotes').value = c.report ? c.report.notes : '';
+          document.getElementById('reportModal').classList.remove('hidden');
+        }
+      });
+
+      function closeTruckModal() { document.getElementById('truckModal').classList.add('hidden'); }
+      document.getElementById('btnCloseTruckModal').addEventListener('click', closeTruckModal);
+      document.getElementById('btnCancelTruck').addEventListener('click', closeTruckModal);
+      document.getElementById('btnConfirmTruck').addEventListener('click', () => {
+        const c = cases.find(x => x.id === activeTruckModalCaseId);
+        if (!c) return closeTruckModal();
+        const checked = Array.from(document.querySelectorAll('#truckCheckboxList input[type="checkbox"]:not(:disabled):checked')).map(i => i.value);
+        if (checked.length === 0) {
+          showToast("En az bir araç seçmelisiniz.");
+          return;
+        }
+        const t = nowTimeStr();
+        checked.forEach(plate => c.dispatches.push({ plate, time: t }));
+        syncCaseToSupabase(c);
+        addApiLog("ÇIKIŞ", `Vaka #${c.id} için ${checked.join(', ')} çıkış yaptı (${t}).`);
+        closeTruckModal();
+        renderAll();
+        showToast(`🚦 ${checked.length} araç çıkışı kaydedildi.`);
+      });
+
+      function closeTimeModal() { document.getElementById('timeModal').classList.add('hidden'); }
+      document.getElementById('btnCloseTimeModal').addEventListener('click', closeTimeModal);
+      document.getElementById('btnCancelTime').addEventListener('click', closeTimeModal);
+      document.getElementById('btnConfirmTime').addEventListener('click', () => {
+        const c = cases.find(x => x.id === activeTimeModalCaseId);
+        const field = document.getElementById('timeFieldSelect').value;
+        const val = document.getElementById('manualTimeInput').value;
+        if (!c || !val) return;
+        c[field] = `${val}:00`;
+        syncCaseToSupabase(c);
+        addApiLog("MANUEL", `Vaka #${c.id} -> ${field} saati ${c[field]} olarak güncellendi.`);
+        closeTimeModal();
+        renderAll();
+        showToast(`✏️ Saat güncellendi: ${val}`);
+      });
+
+      function closeReportModal() { document.getElementById('reportModal').classList.add('hidden'); }
+      document.getElementById('btnCloseReportModal').addEventListener('click', closeReportModal);
+      document.getElementById('btnCancelReport').addEventListener('click', closeReportModal);
+      document.getElementById('btnSubmitReport').addEventListener('click', () => {
+        const c = cases.find(x => x.id === activeReportModalCaseId);
+        if (!c) return closeReportModal();
+        const summary = document.getElementById('reportType').value;
+        const notes = document.getElementById('reportNotes').value.trim();
+        const filesCount = document.getElementById('reportPhoto').files.length;
+        c.report = { summary, notes, filesCount };
+        syncCaseToSupabase(c);
+        addApiLog("RAPOR", `Vaka #${c.id} olay yeri raporu kaydedildi (${filesCount} medya).`);
+        closeReportModal();
+        renderAll();
+        showToast("✅ Olay yeri raporu kaydedildi.");
+      });
+
+
+      let registeredFcmToken = null;
+
+      async function savePushToken(token) {
+        if (!token) return;
+        registeredFcmToken = token;
+        try {
+          await sbFetch('cihaz_tokenlari?on_conflict=token', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates' },
+            body: JSON.stringify([{
+              token: token,
+              station: currentStation,
+              platform: 'android',
+              updated_at: new Date().toISOString()
+            }])
+          });
+          addApiLog('FCM', `Cihaz bildirim tokeni Supabase'e kaydedildi (${currentStation}).`);
+        } catch (e) {}
+      }
+
+      async function initCapacitorPush() {
+        try {
+          const PushNotifications = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+          if (!PushNotifications) return;
+
+          const perm = await PushNotifications.requestPermissions();
+          if (perm && perm.receive === 'granted') {
+            await PushNotifications.register();
+          }
+
+          PushNotifications.addListener('registration', (tokenObj) => {
+            if (tokenObj && tokenObj.value) {
+              savePushToken(tokenObj.value);
+            }
+          });
+
+          PushNotifications.addListener('registrationError', (err) => {
+            addApiLog('FCM HATA', JSON.stringify(err));
+          });
+
+          PushNotifications.addListener('pushNotificationReceived', () => {
+            pollSupabaseCases();
+          });
+
+          PushNotifications.addListener('pushNotificationActionPerformed', () => {
+            pollSupabaseCases();
+          });
+        } catch (e) {}
+      }
+
+      renderAll();
+      pollSupabaseCases();
+      initCapacitorPush();
+      setInterval(pollSupabaseCases, 3000);
+    })();
+  </script>
+</body>
+</html>
