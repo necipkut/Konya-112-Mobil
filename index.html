@@ -956,6 +956,22 @@
           const PushNotifications = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
           if (!PushNotifications) return;
 
+          try {
+            if (typeof PushNotifications.createChannel === 'function') {
+              await PushNotifications.createChannel({
+                id: 'acil_vaka_kanali',
+                name: 'Acil Vaka Alarmı',
+                description: '112 yeni vaka geldiğinde yüksek sesli acil alarm bildirimi',
+                importance: 5,
+                visibility: 1,
+                vibration: true,
+                lights: true,
+                lightColor: '#dc2626'
+              });
+              addApiLog('FCM KANAL', 'Acil Vaka Alarmı kanalı (acil_vaka_kanali) hazır.');
+            }
+          } catch (chErr) {}
+
           const perm = await PushNotifications.requestPermissions();
           if (perm && perm.receive === 'granted') {
             await PushNotifications.register();
