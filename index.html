@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Konya İtfaiye 112 — Mobil Vaka ve Müdahale Sistemi</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body {
@@ -271,6 +272,7 @@
       const SUPABASE_URL = "https://gnufozcowbsrhcxbwhkf.supabase.co";
       const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdudWZvemNvd2JzcmhjeGJ3aGtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk2MzI1MDQsImV4cCI6MjEwNTIwODUwNH0._KdQ6MvqPE0Mam2c_ozcwSyDmHW3Fc-9923lUKEEJic";
       let supabaseConnected = false;
+      let realtimeActive = false;
 
       async function sbFetch(path, options = {}) {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -323,7 +325,7 @@
           supabaseConnected = true;
           const badge = document.getElementById('connBadge');
           if (badge) {
-            badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>Supabase Canlı Bağlı (3 sn)';
+            if (!realtimeActive) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>Supabase Bağlı (Yedek Mod)';
           }
           if (rows.length > 0) {
             const knownIds = new Set(cases.map(x => x.id));
@@ -979,10 +981,71 @@
         } catch (e) {}
       }
 
+
+      function mapSupabaseRow(r) {
+        return {
+          id: String(r.id),
+          station: r.station || 'seydisehir',
+          tanim: r.tanim || 'Vaka',
+          tur: r.tur || 'Diğer',
+          aciklama: r.aciklama || '',
+          haberVeris: r.haber_veris || 'NG112 Ekranı',
+          telefon: r.telefon || '',
+          adres: r.adres || '',
+          adresNot: r.adres_not || '',
+          cagriZamani: r.cagri_zamani || '',
+          ackStatus: r.ack_status || 'ACK Bekleniyor',
+          dispatches: Array.isArray(r.dispatches) ? r.dispatches : [],
+          varis: r.varis || null,
+          ayrilis: r.ayrilis || null,
+          donus: r.donus || null,
+          report: r.report || null
+        };
+      }
+
+      function initRealtimeSupabase() {
+        try {
+          if (!window.supabase || !window.supabase.createClient) return;
+          const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          sbClient
+            .channel('vakalar-canli')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'vakalar' }, (payload) => {
+              const r = payload.new;
+              if (!r || !r.id) return;
+              const mapped = mapSupabaseRow(r);
+              const idx = cases.findIndex(x => x.id === mapped.id);
+              const isNew = idx === -1;
+              if (isNew) {
+                cases.unshift(mapped);
+              } else {
+                cases[idx] = mapped;
+              }
+              renderAll();
+              if (isNew && mapped.station === currentStation && mapped.ackStatus === 'ACK Bekleniyor') {
+                addApiLog('WS ANLIK', `Yeni vaka #${mapped.id} WebSocket ile anında ekrana düştü.`);
+                openCriticalAlert(mapped);
+              }
+            })
+            .subscribe((status) => {
+              const badge = document.getElementById('connBadge');
+              if (status === 'SUBSCRIBED') {
+                realtimeActive = true;
+                if (badge) {
+                  badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>WebSocket Anlık Bağlı (0 sn)';
+                }
+                addApiLog('WS', 'Supabase Realtime WebSocket kanalı aktif (0 sn gecikme).');
+              } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                realtimeActive = false;
+              }
+            });
+        } catch (e) {}
+      }
+
       renderAll();
       pollSupabaseCases();
+      initRealtimeSupabase();
       initCapacitorPush();
-      setInterval(pollSupabaseCases, 3000);
+      setInterval(pollSupabaseCases, 15000);
     })();
   </script>
 </body>
